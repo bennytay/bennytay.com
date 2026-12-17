@@ -1,0 +1,28 @@
+/* Shared by every page, so "Benjamin Tay … Blog" sits in exactly the same place on all of them.
+   Everything is sized off the window so the proportions stay the same at any size.
+   --img:   the home photo's target side (62% of the window height).
+   --avail: the height left for the photo once the name, links and padding are taken out.
+   --col:   the column width. It is the photo plus 40px of side padding, shrunk if name + links + photo
+            would not fit the window height, and held to 78% of the window width so phones keep a margin.
+   --top:   where the nav starts: the home page's content is centred in the window, so this is the space
+            left above it. */
+:root{
+  --vh:1vh;
+  --pad:clamp(16px,calc(3.5*var(--vh)),40px);
+  --gap:clamp(8px,calc(1.5*var(--vh)),18px);
+  --name:clamp(16px,min(calc(2.23*var(--vh)),4.1vw),30px);
+  --rule:clamp(8px,calc(4*var(--vh) - 8px),26px); /* space above and below the divider */
+  --link:clamp(14px,min(calc(1.7*var(--vh)),3.5vw),20px);
+  --img:calc(62*var(--vh));
+  --avail:calc(100*var(--vh) - 2*var(--pad) - 1.2*var(--name) - var(--gap) - 2*var(--rule) - 1.56*var(--link) - 1px);
+  --col:clamp(280px,calc(min(var(--img),78vw,var(--avail)) + 40px),900px);
+  --photo:calc(var(--col) - 40px);
+  --photo-h:min(var(--img),1.2*var(--photo),max(var(--photo),var(--avail)));
+  --top:calc(var(--pad) + max(0px,(var(--avail) - var(--photo-h))/2));
+}
+/* svh, not dvh: the nav must not resize when a phone's address bar hides while reading. */
+@supports (height:1svh){:root{--vh:1svh}}
+html{scrollbar-gutter:stable} /* a visible scrollbar must not push the nav sideways */
+
+/* Colours every page shares. */
+:root{color-scheme:light;--bg:#fff;--strong:#000;--dim:#6b6b6b}

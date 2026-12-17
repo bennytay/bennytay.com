@@ -1,0 +1,240 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>We must go smaller - Benjamin Tay</title>
+<meta name="description" content="Post-training sub-2B LLMs to be robot-use agents.">
+<meta name="theme-color" content="#fff">
+<link rel="icon" href="data:,">
+<link rel="preload" href="/fonts/stix-two-text-700.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/stix-two-text-700-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/stix-two-text-400-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/layout.css">
+<link rel="stylesheet" href="/blog/style.css">
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <a href="/">Benjamin Tay</a>
+    <a href="/blog/" aria-current="true">Blog</a>
+  </header>
+  <main>
+  <article>
+    <time class="date" datetime="2026-12-17">17/12/2026</time>
+    <h1>We must go smaller</h1>
+    <p class="sub">Post-training sub-2B LLMs to be robot-use agents</p>
+    <!-- Two copies of the video: short pieces, so only the part being watched is downloaded (and older iPhones can play it), and a single file for browsers that can't use those. To replace the video, remake both. -->
+    <figure class="video"><video poster="/assets/robot-use-agents/demo-poster.webp" width="1920" height="1080" controls muted playsinline preload="metadata" aria-label="Robot arm picking up a blue cube and placing it on a table, with each tool call from the model shown on screen"><source src="/assets/robot-use-agents/demo/index.m3u8" type="application/vnd.apple.mpegurl"><source src="/assets/robot-use-agents/demo.mp4" type="video/mp4"></video><figcaption>This arm is controlled by a 0.8B Qwen3.5 SFT model running locally on an M2 MacBook Air</figcaption></figure>
+
+    <h2>Overview</h2>
+    <p>Robot use agents (RUAs) are defined as LLMs that control a robot in a closed loop through calling tools.</p>
+    <p>Essentially the physical equivalent of a computer use agent, they have increasingly shown promising capabilities for robotic manipulation. However, they currently face a few core limitations; they are slow, expensive, and dependent on frontier proprietary models.</p>
+    <p>The solution, therefore, is to use local LLMs, which improve in:</p>
+    <ul>
+      <li>Cost</li>
+      <li>Latency</li>
+      <li>Privacy + control</li>
+    </ul>
+    <p>This work therefore explores the use of local, real-time LLMs for RUAs. We ask:</p>
+    <blockquote>What is the smallest LLM that reliably does reach, lift and place on a robot arm via text-state tool calls?</blockquote>
+    <p>The models used for this work are:</p>
+    <ol>
+      <li>Qwen2.5-1.5B-Instruct (<code>Qwen/Qwen2.5-1.5B-Instruct</code>)</li>
+      <li>LFM2.5-1.2B (<code>LiquidAI/LFM2.5-1.2B-Instruct</code>)</li>
+      <li>Qwen3.5-0.8B (<code>Qwen/Qwen3.5-0.8B</code>), with thinking off</li>
+      <li>FunctionGemma 270M (<code>google/functiongemma-270m-it</code>)</li>
+    </ol>
+    <p>In order to get these text-only models to work as RUAs, we designed the system with an additional perception layer to translate a scene into text (object names, 3D positions).</p>
+    <p>This has a few implications. Most importantly, it means that the results obtained are not directly comparable to frontier VLMs, and insights should not be wrongly interpreted as something like “our &lt;2B model beats Astra at robot manipulation”. This is unconfirmed and requires more research.</p>
+    <p>This study targets structured deployments with fixed task sets and varied layouts (automated labs, warehousing, manufacturing). There, being able to use &lt;2B planners at a fraction at the latency and cost of frontier agents while running locally has extremely significant implications for industry.</p>
+    <div class="grid">
+    <figure class="fig">
+      <figcaption>LIBERO-Spatial</figcaption>
+      <div class="bars" style="--max:90" role="img" aria-label="Bar chart of LIBERO-Spatial scores. Ours, Qwen3.5-0.8B: 89.6. PEAR 27B, xhigh: 85.8. GPT-6 Astra, max: 82.6. GPT-6.1 Sol, max: 78.8. PEAR 27B, low: 30.4. Astra, medium: 26.0. Sol, medium: 22.8. Base Qwen3.8-27B: 1.2.">
+        <div class="n us">Ours<small>Qwen3.5-0.8B</small></div><div class="t"><i style="--v:89.6"></i><span>89.6</span></div>
+        <div class="n">PEAR<small>27B, xhigh</small></div><div class="t"><i style="--v:85.8"></i><span>85.8</span></div>
+        <div class="n">Astra<small>GPT-6, max</small></div><div class="t"><i style="--v:82.6"></i><span>82.6</span></div>
+        <div class="n">Sol<small>GPT-6.1, max</small></div><div class="t"><i style="--v:78.8"></i><span>78.8</span></div>
+        <div class="n">PEAR<small>27B, low</small></div><div class="t low"><i style="--v:30.4"></i><span>30.4</span></div>
+        <div class="n">Astra<small>GPT-6, med.</small></div><div class="t low"><i style="--v:26.0"></i><span>26.0</span></div>
+        <div class="n">Sol<small>GPT-6.1, med.</small></div><div class="t low"><i style="--v:22.8"></i><span>22.8</span></div>
+        <div class="n">Base<small>Qwen3.8-27B</small></div><div class="t low"><i style="--v:1.2"></i><span>1.2</span></div>
+      </div>
+    </figure>
+    <figure class="fig">
+      <figcaption>Our models, LIBERO-Spatial</figcaption>
+      <div class="key"><span><i style="--c:var(--c3)"></i>Standard</span><span><i style="--c:var(--c4)"></i>Positions swapped (LIBERO-PRO)</span></div>
+      <div class="cols" role="img" aria-label="Bar chart of our models on LIBERO-Spatial, standard then with positions swapped. Qwen2.5 1.5B: 81.4, 25.4. LFM2.5 1.2B: 74.6, 28.6. Qwen3.5 0.8B: 89.6, 60.2. FunctionGemma 270M: 50.8, 10.2.">
+        <div><div class="p"><span style="--v:81.4;--c:var(--c3)">81.4</span><span style="--v:25.4;--c:var(--c4)">25.4</span></div>Qwen2.5<small>1.5B</small></div>
+        <div><div class="p"><span style="--v:74.6;--c:var(--c3)">74.6</span><span style="--v:28.6;--c:var(--c4)">28.6</span></div>LFM2.5<small>1.2B</small></div>
+        <div class="us"><div class="p"><span style="--v:89.6;--c:var(--c1)">89.6</span><span style="--v:60.2;--c:var(--c2)">60.2</span></div>Qwen3.5<small>0.8B</small></div>
+        <div><div class="p"><span style="--v:50.8;--c:var(--c3)">50.8</span><span style="--v:10.2;--c:var(--c4)">10.2</span></div>Function<wbr>Gemma<small>270M</small></div>
+      </div>
+    </figure>
+    <figure class="fig">
+      <figcaption>Robustness, LIBERO-Spatial</figcaption>
+      <svg viewBox="0 0 272 184" role="img" aria-label="Line chart of LIBERO-Spatial scores from standard to swapped positions. Ours, Qwen3.5-0.8B, goes from 89.6 to 60.2. π0.5, a 3B VLA, goes from 96.0 to 20.0.">
+        <path d="M60 0V150M172 0V150" style="stroke:var(--guide)"/>
+        <path d="M60 13.7L172 121.6" style="stroke:var(--c3)" stroke-width="2"/>
+        <path d="M60 22.8L172 64.5" style="stroke:var(--c1)" stroke-width="2"/>
+        <g style="stroke:var(--bg)" stroke-width="2"><g style="fill:var(--c3)"><circle cx="60" cy="13.7" r="5"/><circle cx="172" cy="121.6" r="5"/></g><g style="fill:var(--c1)"><circle cx="60" cy="22.8" r="5"/><circle cx="172" cy="64.5" r="5"/></g></g>
+        <text x="50" y="14.7" text-anchor="end">96.0</text><text class="b" x="50" y="30.8" text-anchor="end">89.6</text>
+        <text class="b" x="182" y="68.5">60.2</text><text class="s" x="182" y="81.5" style="fill:var(--strong)">Ours, Qwen3.5-0.8B</text>
+        <text x="182" y="125.6">20.0</text><text class="s" x="182" y="138.6">π0.5, 3B VLA</text>
+        <text x="60" y="168" text-anchor="middle">Standard</text><text class="s" x="60" y="181" text-anchor="middle">trained layouts</text>
+        <text x="172" y="168" text-anchor="middle">Positions swapped</text><text class="s" x="172" y="181" text-anchor="middle">LIBERO-PRO, unseen</text>
+      </svg>
+    </figure>
+    <figure class="fig">
+      <figcaption>Seconds per turn</figcaption>
+      <div class="bars" style="--max:10" role="img" aria-label="Bar chart of seconds per turn. Ours, Qwen3.5-0.8B: 0.32 s. PEAR 27B, xhigh: about 4.3 s. GPT-6 Astra, max: about 10 s.">
+        <div class="n us">Ours<small>Qwen3.5-0.8B</small></div><div class="t"><i style="--v:0.32"></i><span>0.32 s</span></div>
+        <div class="n">PEAR<small>27B, xhigh</small></div><div class="t"><i style="--v:4.3"></i><span>~4.3 s</span></div>
+        <div class="n">Astra<small>GPT-6, max</small></div><div class="t"><i style="--v:10"></i><span>~10 s</span></div>
+      </div>
+    </figure>
+    </div>
+    <div class="findings">
+      <p><strong>Key findings:</strong></p>
+      <ul>
+        <li>The smallest reliable planner is 0.8B. Qwen3.5-0.8B scores 89.6% on LIBERO-Spatial, ahead of the 1.5B (81.4%), 1.2B (74.6%), 270M (50.8%).</li>
+        <li>A 0.8B model matches frontier models (GPT-6 Astra, PEAR) at 30 times lower latency</li>
+        <li>Under swapped positions the 0.8B holds 60%, while VLAs collapse to 0-20%</li>
+        <li>Failure cases can be fixed through varied data / RL instead of scale</li>
+      </ul>
+    </div>
+    <p>Ultimately, this experiment shows that small, local LLMs are viable for cheap, fast in-distribution manipulation.</p>
+
+    <h2>Prior work</h2>
+    <p>This study was heavily inspired by PEAR and Fast-RUA, which both use 27B parameter models for robot control. PEAR showed that an open VLM model can be turned into an effective arm controller through RL. Fast-RUA found that the tool harness, rather than the model learning low-level control, is what works best for robot control.</p>
+    <p>We therefore build on top of these two by investigating exactly how small of a model can be used while still maintaining strong reliability. 27B models still require expensive hardware, while the 0.8-1.5B models that are used in this can be run on cheap, widely-available consumer computers.</p>
+
+    <h2>On text-only planning</h2>
+    <p>It is important to note that unlike PEAR and Fast-RUA, which use 27B vision-language models, we use all models in text-only mode. Perception is thus handled by a separate component that turns each camera frame into object names and 3D positions, and the model only plans from that description.</p>
+    <p>This split is what enables us to use LLMs of 1.5B parameters or fewer, that can run in under a second per turn on consumer hardware, and train for a few dollars rather than hundreds of GPU-hours. It also means that a better detector can be swapped in without retraining the policy.</p>
+    <p>The cost, however, is that the policy cannot notice or correct a perception error, has no access to object shape or orientation, and real-world performance is bounded by the detector, which in this setup, assumes distinctly coloured objects on a flat table.</p>
+    <p>Subsequently, the LIBERO results use ground-truth object positions and are reported as privileged state. They are not directly comparable to vision-based scores.</p>
+    <p>However, ultimately our question is not whether small models can replace vision-language policies end to end. Instead, we are entirely focusing on how small the planning model can theoretically be, irrespective of the overall architecture, and this is particularly relevant for in-distribution manipulation tasks which are common in real-world deployment scenarios.</p>
+
+    <h2>Method</h2>
+    <p>Each episode begins with a task instruction and a text description of the scene. That description gives the name and 3D position (cm, in robot’s base frame) of every object, as well as one line describing the arm (type + reach). On each turn, the model writes a short plan and issues tool calls: <code>move_to(x, y, z)</code>, <code>open_gripper()</code> and <code>close_gripper()</code>. The harness runs them through the arm’s own inverse kinematics and returns the new gripper position, object position and any errors.</p>
+    <figure class="fig wide">
+      <svg class="diagram" viewBox="-1 0 442 263" role="img" aria-label="System diagram. A camera frame goes through perception (detector and calibration) to become the scene as text: instruction, objects as x, y, z in cm, and gripper. The LLM planner, under 2B parameters and text only, issues the tool calls move_to, open_gripper and close_gripper. The harness turns them into arm motion through inverse kinematics, and the next frame starts the loop again. In simulation, ground-truth object positions replace the camera and perception.">
+        <defs><marker id="tip" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L8 4L0 8L2 4Z"/></marker></defs>
+        <rect x="20" y="1" width="200" height="44" rx="5" stroke-dasharray="5 4"/><text class="m" x="120" y="19.5">Simulator (LIBERO, SO-101 sim)</text><text class="s" x="120" y="34.5">ground-truth object positions</text>
+        <rect x="0" y="82" width="120" height="64" rx="5" /><text class="m" x="60" y="110.5">Camera</text><text class="m" x="60" y="125.5">frame</text>
+        <rect x="160" y="82" width="120" height="64" rx="5" /><text class="m" x="220" y="103">Perception</text><text class="s" x="220" y="118">detector +</text><text class="s" x="220" y="133">calibration</text>
+        <rect x="314" y="82" width="126" height="64" rx="5" /><text class="m" x="377" y="103">Scene as text</text><text class="s" x="377" y="118">instruction, objects</text><text class="s" x="377" y="133">(x, y, z) in cm, gripper</text>
+        <rect x="314" y="188" width="126" height="74" rx="5" class="hl"/><text class="b" x="377" y="214">LLM planner</text><text class="s" x="377" y="229">&lt;2B parameters</text><text class="s" x="377" y="244">text only</text>
+        <rect x="160" y="188" width="120" height="74" rx="5" /><text class="m" x="220" y="206.5">Tool calls</text><text class="s" x="220" y="221.5">move_to(x,y,z)</text><text class="s" x="220" y="236.5">open_gripper()</text><text class="s" x="220" y="251.5">close_gripper()</text>
+        <rect x="0" y="188" width="120" height="74" rx="5" /><text class="m" x="60" y="221.5">Harness</text><text class="s" x="60" y="236.5">IK → arm</text>
+        <g class="arrows"><path d="M120 114H159"/><path d="M280 114H313"/><path d="M377 146V187"/><path d="M314 225H281"/><path d="M160 225H121"/><path d="M60 188V147"/><path d="M220 36H377V81" stroke-dasharray="5 4"/></g>
+        <text class="s" x="68" y="171" style="text-anchor:start">next frame</text><text class="s" x="300" y="14">replaces camera</text><text class="s" x="300" y="28">+ perception</text>
+      </svg>
+    </figure>
+    <p>At deployment, the gripper camera and color detector turn each frame into the same object-position text through a perception script.</p>
+    <p>The policy is first initialised through SFT, where a scripted expert generates demonstrations using the same tool interface in two environments; LIBERO and our own MuJoCo SO101 environment, both on MuJoCo. All four model sizes are trained on the same mixed data for one epoch with thinking disabled (if option was available).</p>
+    <p>SFT was chosen because zero-shot is basically 0%, and most of the failures were in badly formatted tool calls / stopping early as opposed to spatial reasoning. 3600 episodes were thus generated, and the 3480 successful ones (including failure and recovery) were kept.</p>
+    <figure class="fig full">
+      <figcaption>Base models, zero-shot</figcaption>
+      <div class="shot" role="img" aria-label="Chart of base models zero-shot, then after SFT. Qwen2.5-1.5B, stops after about 3 actions: 4.4%, 98.0%. LFM2.5-1.2B, malformed calls and invented tools: 1.1%, 98.0%. Qwen3.5-0.8B, valid calls but never finishes: 0.0%, 99.7%. FunctionGemma 270M, stops after 3–4 calls: 0.0%, 98.3%.">
+        <span></span><span></span><span class="h">zero-shot</span><span class="h">after SFT</span>
+        <div class="n">Qwen2.5-1.5B<small>stops after ~3 actions</small></div><div class="t"><i style="--v:4.4"></i></div><span class="v">4.4%</span><span class="v b">98.0%</span>
+        <div class="n">LFM2.5-1.2B<small>malformed calls, invents tools</small></div><div class="t"><i style="--v:1.1"></i></div><span class="v">1.1%</span><span class="v b">98.0%</span>
+        <div class="n">Qwen3.5-0.8B<small>valid calls, never finishes</small></div><div class="t"><i style="--v:0.0"></i></div><span class="v">0.0%</span><span class="v b">99.7%</span>
+        <div class="n">FunctionGemma 270M<small>stops after 3–4 calls</small></div><div class="t"><i style="--v:0.0"></i></div><span class="v">0.0%</span><span class="v b">98.3%</span>
+      </div>
+    </figure>
+
+    <h2>Results</h2>
+    <p>Qwen3.5-0.8B is the strongest planner on both splits. It reaches 89.6% on LIBERO-Spatial, above the single-attempt expert, and keeps 67% of that when object positions are swapped.</p>
+    <p>Larger models do not do better: Qwen2.5-1.5B and LFM2.5-1.2B trail on the standard split and keep only 31–38% under the swap.</p>
+    <figure class="fig full">
+      <figcaption>LIBERO-Spatial results</figcaption>
+      <table>
+        <thead><tr><th scope="col">Model</th><th scope="col">Params</th><th scope="col">Spatial SR<small>% (n/500)</small></th><th scope="col">PRO Spatial SR<small>% (n/500)</small></th><th scope="col">Retained</th><th scope="col">s/turn</th></tr></thead>
+        <tbody>
+          <tr class="us"><th scope="row">Qwen3.5</th><td>0.8B</td><td><b>89.6</b> <span>(448)</span></td><td><b>60.2</b> <span>(301)</span></td><td><b>67%</b></td><td>0.32</td></tr>
+          <tr><th scope="row">Qwen2.5</th><td>1.5B</td><td>81.4 <span>(407)</span></td><td>25.4 <span>(127)</span></td><td>31%</td><td>0.47</td></tr>
+          <tr><th scope="row">LFM2.5</th><td>1.2B</td><td>74.6 <span>(373)</span></td><td>28.6 <span>(143)</span></td><td>38%</td><td>0.20</td></tr>
+          <tr><th scope="row">Function<wbr>Gemma</th><td>270M</td><td>50.8 <span>(254)</span></td><td>10.2 <span>(51)</span></td><td>20%</td><td><b>0.07</b></td></tr>
+          <tr class="sub"><th colspan="6" scope="rowgroup">Reference</th></tr>
+          <tr class="ref"><th scope="row">Scripted expert, single attempt</th><td>–</td><td>87.0 <span>(435)</span></td><td>83.4 <span>(417)</span></td><td>96%</td><td>–</td></tr>
+          <tr class="ref"><th scope="row">Scripted expert, grasp search</th><td>–</td><td>98.8 <span>(494)</span></td><td>91.8 <span>(459)</span></td><td>93%</td><td>–</td></tr>
+        </tbody>
+      </table>
+    </figure>
+
+    <h3>Failure analysis: why PRO Spatial drops</h3>
+    <p>We classify each PRO Spatial failure by what the scripted experts do from the same start state. Between 60% (0.8B) and 82% (270M) of failures are states the expert solves in a single attempt, so the information needed is present in the text. The dominant error at every size is a correct grasp followed by a release more than 3 cm from the target: 80 cases for the 0.8B, and 239–265 for the other three models.</p>
+    <p>This points to the release offset being learned as a per-task habit rather than computed from the grasp point. Only about 40 failures per model need the expert's grasp search, and about 40 are unsolved by both experts, mostly the bowl-in-the-drawer task. Varying layouts in the training data, or RL on swapped layouts, should therefore close more of the gap as opposed to adding parameters.</p>
+    <figure class="fig full">
+      <figcaption>Failure analysis, LIBERO-PRO Spatial</figcaption>
+      <div class="key"><span><i style="--c:var(--c1)"></i>Success</span><span><i style="--c:var(--c2)"></i>Right grasp, release &gt;3 cm off</span><span><i style="--c:var(--c3)"></i>Other grasp error</span><span><i style="--c:var(--c4)"></i>Needs expert's grasp search</span><span><i style="--c:var(--c5)"></i>Unsolved by both experts</span></div>
+      <div class="stack" role="img" aria-label="Stacked bar chart of LIBERO-PRO Spatial outcomes: success, right grasp but release over 3 cm off, other grasp error, needs the expert's grasp search, unsolved by both experts. Qwen3.5-0.8B: 301, 80, 39, 40, 40. Qwen2.5-1.5B: 127, 240, 51, 43, 39. LFM2.5-1.2B: 143, 239, 35, 42, 39. FunctionGemma 270M: 51, 265, 102, 40, 40. The expert's single attempt reaches 417.">
+        <div class="n us">Qwen3.5-0.8B</div><div class="t"><span style="--v:301">301</span><span style="--v:80">80</span><span style="--v:39">39</span><span style="--v:40">40</span><span style="--v:40">40</span></div>
+        <div class="n">Qwen2.5-1.5B</div><div class="t"><span style="--v:127">127</span><span style="--v:240">240</span><span style="--v:51">51</span><span style="--v:43">43</span><span style="--v:39">39</span></div>
+        <div class="n">LFM2.5-1.2B</div><div class="t"><span style="--v:143">143</span><span style="--v:239">239</span><span style="--v:35">35</span><span style="--v:42">42</span><span style="--v:39">39</span></div>
+        <div class="n">FunctionGemma 270M</div><div class="t"><span style="--v:51">51</span><span style="--v:265">265</span><span style="--v:102">102</span><span style="--v:40">40</span><span style="--v:40">40</span></div>
+        <div class="ref"></div><div class="ref-label">expert, single attempt: 417</div>
+      </div>
+    </figure>
+
+    <h3>Against frontier agents</h3>
+    <p>On LIBERO-Spatial, our SFT Qwen3.5-0.8B reaches 89.6% (448/500). PEAR (27B, xhigh) reaches 85.8%, GPT-6 Astra (max effort) 82.6% and GPT-6.1 Sol (max effort) 78.8%. At medium effort Astra and Sol fall to 26.0% and 22.8%, and the untuned Qwen3.8-27B base reaches 1.2%.</p>
+    <p>All frontier numbers are from PEAR's Table A2, where every agent ran in the same loop from camera images.</p>
+    <p>Our planner instead receives ground-truth object positions as text, so the comparison measures planning given perfect perception, not end-to-end manipulation. It does this at 0.32 s per turn on a laptop GPU (RTX 5070), against about 4.3 s for PEAR on a GB300 and about 10 s for Astra (Fast-RUA).</p>
+    <figure class="fig">
+      <figcaption>LIBERO-Spatial</figcaption>
+      <div class="bars" style="--max:90" role="img" aria-label="Bar chart of LIBERO-Spatial scores. Ours, Qwen3.5-0.8B: 89.6. PEAR 27B, xhigh: 85.8. GPT-6 Astra, max: 82.6. GPT-6.1 Sol, max: 78.8. PEAR 27B, low: 30.4. Astra, medium: 26.0. Sol, medium: 22.8. Base Qwen3.8-27B: 1.2.">
+        <div class="n us">Ours<small>Qwen3.5-0.8B</small></div><div class="t"><i style="--v:89.6"></i><span>89.6</span></div>
+        <div class="n">PEAR<small>27B, xhigh</small></div><div class="t"><i style="--v:85.8"></i><span>85.8</span></div>
+        <div class="n">Astra<small>GPT-6, max</small></div><div class="t"><i style="--v:82.6"></i><span>82.6</span></div>
+        <div class="n">Sol<small>GPT-6.1, max</small></div><div class="t"><i style="--v:78.8"></i><span>78.8</span></div>
+        <div class="n">PEAR<small>27B, low</small></div><div class="t low"><i style="--v:30.4"></i><span>30.4</span></div>
+        <div class="n">Astra<small>GPT-6, med.</small></div><div class="t low"><i style="--v:26.0"></i><span>26.0</span></div>
+        <div class="n">Sol<small>GPT-6.1, med.</small></div><div class="t low"><i style="--v:22.8"></i><span>22.8</span></div>
+        <div class="n">Base<small>Qwen3.8-27B</small></div><div class="t low"><i style="--v:1.2"></i><span>1.2</span></div>
+      </div>
+    </figure>
+
+    <h3>Robustness to swapped positions</h3>
+    <p>We evaluate on LIBERO-PRO Position. Qwen3.5-0.8B goes from 89.6% to 60.2%, keeping 67% of its standard score.</p>
+    <p>π0.5 falls from 96.0% to 20.0% on the same Spatial split, and π0 and OpenVLA fall to 0%.</p>
+    <p>Our models read the new coordinates: in failed episodes they still carry the bowl to the plate's new location rather than replaying training trajectories.</p>
+    <p>The remaining loss is not a lack of information, rather from lack of capability in the model itself. A scripted expert using the same text interface keeps 96% (83.4%).</p>
+    <figure class="fig">
+      <figcaption>Robustness, LIBERO-Spatial</figcaption>
+      <svg viewBox="0 0 400 204" role="img" aria-label="Line chart of LIBERO-Spatial scores from standard, trained layouts to swapped, unseen positions. Ours, Qwen3.5-0.8B, goes from 89.6 to 60.2. π0.5, a 3B VLA, goes from 96.0 to 20.0.">
+        <path d="M60 0V170M300 0V170" style="stroke:var(--guide)"/>
+        <path d="M60 14.5L300 137.6" style="stroke:var(--c3)" stroke-width="2"/>
+        <path d="M60 24.8L300 72.5" style="stroke:var(--c1)" stroke-width="2"/>
+        <g style="stroke:var(--bg)" stroke-width="2"><g style="fill:var(--c3)"><circle cx="60" cy="14.5" r="5"/><circle cx="300" cy="137.6" r="5"/></g><g style="fill:var(--c1)"><circle cx="60" cy="24.8" r="5"/><circle cx="300" cy="72.5" r="5"/></g></g>
+        <text x="50" y="15.5" text-anchor="end">96.0</text><text class="b" x="50" y="32.8" text-anchor="end">89.6</text>
+        <text class="b" x="310" y="76.5">60.2</text><text class="s" x="310" y="89.5" style="fill:var(--strong)">Ours, Qwen3.5-0.8B</text>
+        <text x="310" y="141.6">20.0</text><text class="s" x="310" y="154.6">π0.5, 3B VLA</text>
+        <text x="60" y="188" text-anchor="middle">Standard</text><text class="s" x="60" y="201" text-anchor="middle">trained layouts</text>
+        <text x="300" y="188" text-anchor="middle">Positions swapped</text><text class="s" x="300" y="201" text-anchor="middle">LIBERO-PRO, unseen</text>
+      </svg>
+    </figure>
+
+    <h2>Demo</h2>
+    <figure class="video"><video poster="/assets/robot-use-agents/demo-poster.webp" width="1920" height="1080" controls muted playsinline preload="none" aria-label="Robot arm picking up a blue cube and placing it on a table, with each tool call from the model shown on screen"><source src="/assets/robot-use-agents/demo/index.m3u8" type="application/vnd.apple.mpegurl"><source src="/assets/robot-use-agents/demo.mp4" type="video/mp4"></video></figure>
+    <ul>
+      <li>The 0.8B Qwen3.5 SFT model runs locally on a MacBook Air M2 16GB</li>
+      <li>Model trained only in simulation</li>
+      <li>2.6 s per turn (median) on a laptop and 10 turns per pick and place. This compares with roughly 10 s per turn for frontier agents like GPT Astra.</li>
+      <li>Each overlaid line is the model's actual tool call (move_to, close_gripper, open_gripper), generated turn by turn from the cube and target positions given as text</li>
+    </ul>
+
+    <h2>Conclusion</h2>
+    <p>Many robots in industry don’t need to generalise. Places like labs, warehouse cells, production lines run the same task over and over, doing in-distribution work all day.</p>
+    <p>For this work, small local models therefore may potentially be a better choice, as they are faster, cheaper (it cost me $4 USD to train all four models!!), and maintain data sovereignty.</p>
+    <p>The predominant failure modes for these models are repeating habits from training. This is promising as that means the fix is more varied data / RL, as opposed to needing a bigger model.</p>
+    <p>However, it’s clear that there are limitations to this. Swapping object positions drops 0.8B from 89.6% to 60.2%, suggesting that small models are best suited as specialists. However, for many deployment cases — specialists are all that’s needed.</p>
+  </article>
+  </main>
+</div>
+</body>
+</html>

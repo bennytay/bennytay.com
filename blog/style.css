@@ -152,7 +152,7 @@ code{padding:.1em .3em;border-radius:3px;background:var(--code);font:inherit;fon
   .shot{grid-template-columns:1fr auto auto;gap:3px 12px}
   .shot>span:first-child{display:none}
   .shot .n{grid-column:1/-1;margin-top:7px;text-align:left}
-  .fig.full{overflow-x:auto}
+  .fig.scroll{overflow-x:auto} /* only the table: on the narrowest screens it can be a few px too wide */
   .fig table{font-size:10.5px}
   .fig small{font-size:10px}
   .fig th,.fig td{padding-left:4px}

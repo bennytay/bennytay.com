@@ -143,6 +143,8 @@ code{padding:.1em .3em;border-radius:3px;background:var(--code);font:inherit;fon
 .fig .sub th{padding-top:9px;color:var(--dim);font-size:11px;font-weight:400}
 
 @container (max-width:460px){
+  .links{gap:10px 20px;padding-inline:16px} /* keeps the three links on one row */
+  .links a{gap:6px}
   .grid{grid-template-columns:1fr}
   .grid .fig{width:100%;max-width:340px;margin:0 auto}
   .stack{--names:0px;grid-template-columns:1fr;gap:3px}

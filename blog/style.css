@@ -51,11 +51,17 @@ article ul,article ol{padding-left:1.4em}
 article li+li{margin-top:4px}
 article li::marker{color:var(--dim)}
 /* Grey box for the points that matter most. */
-.findings{margin:24px 0;padding:18px 22px 20px;border-radius:11px;background:var(--panel)}
-.findings>:first-child{margin-top:0}
-.findings ul{margin-top:8px}
-.findings li+li{margin-top:8px}
-.findings li::marker{color:var(--soft)}
+.box{margin:24px 0;padding:18px 22px 20px;border-radius:11px;background:var(--panel)}
+.box>:first-child{margin-top:0}
+.box ul{margin-top:8px}
+.box li+li{margin-top:8px}
+.box li::marker{color:var(--soft)}
+/* Logo links inside a grey box */
+.links{display:flex;flex-wrap:wrap;gap:10px 32px;padding-block:16px;color:var(--strong)}
+.links a{display:inline-flex;align-items:center;gap:9px;text-decoration:none}
+.links svg{width:1.4em;height:1.4em;fill:currentColor}
+.links span{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:.2em}
+.links a:hover span{text-decoration-thickness:2px}
 blockquote{margin:18px 0 0;padding:0 0 0 16px;border-left:2px solid var(--text)}
 code{padding:.1em .3em;border-radius:3px;background:var(--code);font:inherit;font-size:.94em}
 .video{margin:24px 0 0}
